@@ -1,0 +1,22 @@
+# IDE
+.idea/
+*.iml
+
+# Build outputs
+target/
+
+# Maven
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+*.local

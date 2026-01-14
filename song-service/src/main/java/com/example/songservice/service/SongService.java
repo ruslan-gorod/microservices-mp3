@@ -22,10 +22,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SongService {
 
-    private final SongRepository songRepository;
-
+    private static final int ID_MAX_LENGTH = 200;
     private static final String ID_ERROR_FOR_GET = "Invalid value '%s' for ID. Must be a positive integer";
     private static final String ID_ERROR_FOR_DELETE = "Invalid ID format: '%s'. Only positive integers are allowed";
+
+    private final SongRepository songRepository;
 
     @Transactional
     public SongIdResponseDto createSong(SongCreateDto songCreateDto) {
@@ -55,8 +56,11 @@ public class SongService {
     }
 
     @Transactional
-    public DeleteResponseDto deleteSongs(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
+    public DeleteResponseDto deleteSongs(String id) {
+        validateCsvLength(id);
+        var ids = validateAndParseIds(id);
+
+        if (ids.isEmpty()) {
             return new DeleteResponseDto(new ArrayList<>());
         }
 
@@ -69,7 +73,15 @@ public class SongService {
         return new DeleteResponseDto(existingIds);
     }
 
-    public List<Long> validateIds(String id) {
+    private void validateCsvLength(String id) {
+        if (id.length() >= ID_MAX_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "CSV string is too long: received " + id.length()
+                            + " characters, maximum allowed is " + ID_MAX_LENGTH);
+        }
+    }
+
+    private List<Long> validateAndParseIds(String id) {
         var ids = parseCsvIds(id);
         if (ids.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "IDs list cannot be empty");
