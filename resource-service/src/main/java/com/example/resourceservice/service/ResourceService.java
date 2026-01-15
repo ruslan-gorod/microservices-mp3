@@ -21,19 +21,20 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ResourceService {
 
+    private static final int ID_MAX_LENGTH = 200;
+    private static final String ID_ERROR_FOR_GET = "Invalid value '%s' for ID. Must be a positive integer";
+    private static final String ID_ERROR_FOR_DELETE = "Invalid ID format: '%s'. Only positive integers are allowed";
+
     private final ResourceRepository resourceRepository;
     private final MetadataExtractor metadataExtractor;
     private final WebClient webClient;
 
-    private static final String ID_ERROR_FOR_GET = "Invalid value '%s' for ID. Must be a positive integer";
-    private static final String ID_ERROR_FOR_DELETE = "Invalid ID format: '%s'. Only positive integers are allowed";
-
     @Value("${song.service.url}")
     private String songServiceUrl;
 
-
     @Transactional
-    public ResourceIdResponseDto uploadResource(byte[] mp3Data) {
+    public ResourceIdResponseDto uploadResource(byte[] mp3Data, String contentType) {
+        validateContentType(contentType);
         if (mp3Data == null || mp3Data.length == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "MP3 data cannot be empty");
         }
@@ -86,8 +87,11 @@ public class ResourceService {
     }
 
     @Transactional
-    public DeleteResponseDto deleteResources(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
+    public DeleteResponseDto deleteResources(String id) {
+        validateCsvLength(id);
+        var ids = validateAndParseIds(id);
+
+        if (ids.isEmpty()) {
             return new DeleteResponseDto(new ArrayList<>());
         }
 
@@ -113,7 +117,23 @@ public class ResourceService {
         return new DeleteResponseDto(existingIds);
     }
 
-    public List<Long> validateIds(String id) {
+    private void validateContentType(String contentType) {
+        if (contentType == null || !contentType.toLowerCase().startsWith("audio/mpeg")) {
+            var receivedType = contentType != null ? contentType : "unknown";
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Invalid file format: " + receivedType + ". Only MP3 files are allowed");
+        }
+    }
+
+    private void validateCsvLength(String id) {
+        if (id.length() >= ID_MAX_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "CSV string is too long: received " + id.length()
+                            + " characters, maximum allowed is " + ID_MAX_LENGTH);
+        }
+    }
+
+    private List<Long> validateAndParseIds(String id) {
         var ids = parseCsvIds(id);
         if (ids.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "IDs list cannot be empty");
