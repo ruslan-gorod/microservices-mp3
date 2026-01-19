@@ -18,5 +18,4 @@ target/
 Thumbs.db
 
 # Environment files
-.env
 *.local
