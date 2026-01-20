@@ -24,7 +24,7 @@ public class ResourceController {
 
     private final ResourceService resourceService;
 
-    @PostMapping(produces = "application/json")
+    @PostMapping(consumes = "audio/mpeg", produces = "application/json")
     public ResponseEntity<ResourceIdResponseDto> uploadResource(
             @RequestBody byte[] data,
             @RequestHeader(value = "Content-Type", required = false) String contentType) {

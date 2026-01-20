@@ -13,8 +13,8 @@ import java.util.Map;
 @Component
 public class MetadataExtractor {
 
-    public Map<String, String> extractMetadata(byte[] mp3Data) {
-        var metadata = new HashMap<String, String>();
+    public Map<String, Object> extractMetadata(byte[] mp3Data) {
+        var metadata = new HashMap<String, Object>();
 
         try (var inputStream = new ByteArrayInputStream(mp3Data)) {
             var parser = new Mp3Parser();
@@ -28,8 +28,9 @@ public class MetadataExtractor {
             if (duration != null) {
                 try {
                     var seconds = Double.parseDouble(duration);
-                    var minutes = (int) seconds / 60;
-                    var secs = (int) seconds % 60;
+                    var totalSeconds = (int) seconds;
+                    var minutes = Math.min(totalSeconds / 60, 59);
+                    var secs = totalSeconds % 60;
                     metadata.put("duration", String.format("%02d:%02d", minutes, secs));
                 } catch (NumberFormatException e) {
                     metadata.put("duration", "00:00");

@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -50,6 +51,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
         var errorResponse = new LinkedHashMap<String, Object>();
         errorResponse.put("errorMessage", "Invalid request body");
+        errorResponse.put("errorCode", "400");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(errorResponse);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleHttpMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
+        var errorResponse = new LinkedHashMap<String, Object>();
+        var contentType = ex.getContentType() != null ? ex.getContentType().toString() : "unknown";
+        errorResponse.put("errorMessage", "Invalid file format: " + contentType + ". Only MP3 files are allowed");
         errorResponse.put("errorCode", "400");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON)

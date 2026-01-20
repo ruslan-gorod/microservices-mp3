@@ -53,7 +53,7 @@ public class ResourceService {
 
         try {
             var metadata = metadataExtractor.extractMetadata(mp3Data);
-            metadata.put("id", savedResource.getId().toString());
+            metadata.put("id", savedResource.getId());
 
             webClient.post()
                     .uri(songServiceUrl + "/songs")
