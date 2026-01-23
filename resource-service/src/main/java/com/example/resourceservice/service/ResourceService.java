@@ -5,7 +5,6 @@ import com.example.resourceservice.dto.ResourceIdResponseDto;
 import com.example.resourceservice.entity.ResourceEntity;
 import com.example.resourceservice.exception.ResourceNotFoundException;
 import com.example.resourceservice.repository.ResourceRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,7 +17,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class ResourceService {
 
     private static final int ID_MAX_LENGTH = 200;
@@ -29,8 +27,16 @@ public class ResourceService {
     private final MetadataExtractor metadataExtractor;
     private final WebClient webClient;
 
-    @Value("${song.service.url}")
-    private String songServiceUrl;
+    @Value("${song.service.name}")
+    private String songServiceName;
+
+    public ResourceService(ResourceRepository resourceRepository,
+                           MetadataExtractor metadataExtractor,
+                           WebClient.Builder webClientBuilder) {
+        this.resourceRepository = resourceRepository;
+        this.metadataExtractor = metadataExtractor;
+        this.webClient = webClientBuilder.build();
+    }
 
     @Transactional
     public ResourceIdResponseDto uploadResource(byte[] mp3Data, String contentType) {
@@ -56,7 +62,7 @@ public class ResourceService {
             metadata.put("id", savedResource.getId());
 
             webClient.post()
-                    .uri(songServiceUrl + "/songs")
+                    .uri("http://" + songServiceName + "/songs")
                     .contentType(MediaType.APPLICATION_JSON)
                     .bodyValue(metadata)
                     .retrieve()
@@ -99,7 +105,7 @@ public class ResourceService {
 
         try {
             webClient.delete()
-                    .uri(songServiceUrl + "/songs?id=" +
+                    .uri("http://" + songServiceName + "/songs?id=" +
                             existingIds.stream()
                                     .map(String::valueOf)
                                     .collect(Collectors.joining(",")))
